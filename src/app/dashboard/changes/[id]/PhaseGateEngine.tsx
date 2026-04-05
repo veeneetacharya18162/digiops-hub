@@ -4,7 +4,7 @@ import { useState } from "react";
 import { submitImpactAssessment, submitQaDecision } from "@/app/actions/changeControl";
 import ESignatureDialog from "@/components/ESignatureDialog";
 
-export default function PhaseGateEngine({ cr, isIT, isQA }: { cr: any, isIT: boolean, isQA: boolean }) {
+export default function PhaseGateEngine({ cr, isIT, isQA }: { cr: { id: string; status: string; isGxP: boolean; impactLevel?: string; requiresDowntime?: boolean; impactNotes?: string; targetDeadline?: string }, isIT: boolean, isQA: boolean }) {
   
   const [isSignOpen, setIsSignOpen] = useState(false);
   const [activeAction, setActiveAction] = useState<"IT" | "QA_APPROVE" | "QA_REJECT">("IT");
@@ -45,8 +45,8 @@ export default function PhaseGateEngine({ cr, isIT, isQA }: { cr: any, isIT: boo
       } else if (activeAction === "QA_REJECT") {
         await submitQaDecision(cr.id, "REJECTED", qaNotes, signatureMeaning);
       }
-    } catch (err: any) {
-      alert(err.message || "Failed to execute transaction.");
+    } catch (err: unknown) {
+      alert((err as Error)?.message || "Failed to execute transaction.");
     } finally {
       setIsSubmitting(false);
     }
@@ -78,7 +78,7 @@ export default function PhaseGateEngine({ cr, isIT, isQA }: { cr: any, isIT: boo
           <div className="grid grid-cols-2 gap-4">
              <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Calculated Impact Level</label>
-                <select className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:bg-white" value={impactData.impactLevel} onChange={e => setImpactData({...impactData, impactLevel: e.target.value})}>
+                <select aria-label="Calculated Impact Level" className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:bg-white" value={impactData.impactLevel} onChange={e => setImpactData({...impactData, impactLevel: e.target.value})}>
                    <option value="MINOR">MINOR - No Validation Impact</option>
                    <option value="MAJOR">MAJOR - Delta Validation Required</option>
                    <option value="CRITICAL">CRITICAL - Full Re-Validation Required</option>
@@ -87,7 +87,7 @@ export default function PhaseGateEngine({ cr, isIT, isQA }: { cr: any, isIT: boo
              
              <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Target SLA Deadline</label>
-                <input required type="datetime-local" className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:bg-white" value={impactData.targetDeadline} onChange={e => setImpactData({...impactData, targetDeadline: e.target.value})} />
+                <input aria-label="Target SLA Deadline" required type="datetime-local" className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:bg-white" value={impactData.targetDeadline} onChange={e => setImpactData({...impactData, targetDeadline: e.target.value})} />
              </div>
              
              <div className="col-span-2">

@@ -4,7 +4,16 @@ import { useState } from "react";
 import ESignatureDialog from "@/components/ESignatureDialog";
 import { fulfillServiceRequest } from "@/app/actions/catalogRoutes";
 
-export default function ServiceRequestCard({ request, canFulfill, isFulfilled }: { request: any, canFulfill: boolean, isFulfilled: boolean }) {
+type RequestType = {
+  id: string;
+  isGxP: boolean;
+  category: string;
+  title: string;
+  description: string;
+  requester?: { name?: string };
+};
+
+export default function ServiceRequestCard({ request, canFulfill, isFulfilled }: { request: RequestType, canFulfill: boolean, isFulfilled: boolean }) {
   
   const [isSignOpen, setIsSignOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -14,8 +23,8 @@ export default function ServiceRequestCard({ request, canFulfill, isFulfilled }:
     setIsSubmitting(true);
     try {
       await fulfillServiceRequest(request.id, signatureMeaning);
-    } catch (err: any) {
-      alert(err.message || "Failed Part 11 Escrow Execution.");
+    } catch (err: unknown) {
+      alert((err as Error)?.message || "Failed Part 11 Escrow Execution.");
     } finally {
       setIsSubmitting(false);
     }

@@ -57,7 +57,7 @@ export default async function UploadControlledDocPage() {
           <div className="grid grid-cols-2 gap-4">
              <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Validation Matrix Type</label>
-                <select name="type" className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50">
+                <select aria-label="Validation Matrix Type" name="type" className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50">
                   <option value="SOP">Standard Operating Procedure</option>
                   <option value="URS">User Requirement Specification</option>
                   <option value="IQ_OQ_PQ">Hardware/Operational Qualification</option>
@@ -66,7 +66,7 @@ export default async function UploadControlledDocPage() {
              </div>
              <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Target CMDB Master System</label>
-                <select name="systemId" required className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50">
+                <select aria-label="Target CMDB Master System" name="systemId" required className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50">
                   <option value="">[Must Select System]</option>
                   {systems.map(s => (
                     <option key={s.id} value={s.id}>{s.name} (v{s.version})</option>

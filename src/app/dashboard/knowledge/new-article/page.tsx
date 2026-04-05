@@ -37,7 +37,7 @@ export default async function NewKnowledgeArticlePage() {
           
           <div>
             <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Target CMDB System (Optional)</label>
-            <select name="systemId" className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50">
+            <select aria-label="Target CMDB System" name="systemId" className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50">
               <option value="">Generic IT Architecture (No Specific System)</option>
               {systems.map(s => (
                 <option key={s.id} value={s.id}>{s.name} (v{s.version})</option>
@@ -61,7 +61,7 @@ export default async function NewKnowledgeArticlePage() {
           </div>
 
           <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 text-sm text-amber-800 font-medium">
-             <span className="font-bold">⚠️ Notice:</span> This article will immediately be published to the global ledger, but it will be visually marked as "UNVERIFIED" until cleared by strict QA / HOD personnel via Part 11 Escrow.
+             <span className="font-bold">⚠️ Notice:</span> This article will immediately be published to the global ledger, but it will be visually marked as &quot;UNVERIFIED&quot; until cleared by strict QA / HOD personnel via Part 11 Escrow.
           </div>
 
           <button type="submit" className="w-full py-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl transition-all shadow-md active:scale-95">

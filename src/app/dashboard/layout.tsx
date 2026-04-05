@@ -72,7 +72,7 @@ export default async function DashboardLayout({
             </div>
             <div className="ml-3">
               <p className="text-sm font-medium text-slate-700 leading-none">{session?.user?.name}</p>
-              <p className="text-xs text-slate-500 mt-1">{(session?.user as any)?.role}</p>
+              <p className="text-xs text-slate-500 mt-1">{(session?.user as {role?: string})?.role}</p>
             </div>
           </div>
         </div>
