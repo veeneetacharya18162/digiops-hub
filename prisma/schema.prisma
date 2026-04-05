@@ -1,0 +1,226 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String      @id @default(uuid())
+  email          String      @unique
+  name           String?
+  passwordHash   String      // In production, hashed with bcrypt!
+  role           String      @default("INITIATOR") // INITIATOR, HOD, SITE_QA, IT
+  department     String?
+  
+  incidents      Incident[]  @relation("IncidentInitiator")
+  itSystemOwners SystemInventory[] @relation("ITSystemOwner")
+  businessSystemOwners SystemInventory[] @relation("BusinessProcessOwner")
+  auditLogs      AuditLog[]  @relation("UserAuditLogs")
+  
+  authoredChanges ChangeRequest[] @relation("ChangeAuthor")
+  approvedChanges ChangeRequest[] @relation("QAApprover")
+  serviceRequests ServiceRequest[] @relation("UserRequests")
+  
+  knowledgeArticles KnowledgeArticle[] @relation("ArticleAuthor")
+  verifiedArticles  KnowledgeArticle[] @relation("ArticleVerifier")
+  authoredDocs      ControlledDocument[] @relation("DocAuthor")
+  
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+model Incident {
+  id               String           @id @default(uuid())
+  title            String
+  description      String
+  criticality      String           @default("LOW") // LOW, MEDIUM, HIGH, CRITICAL
+  status           String           @default("DRAFT") // DRAFT, PENDING_REVIEW, APPROVED, REJECTED, CLOSED
+  isGxP            Boolean          @default(false)
+  
+  systemId         String?
+  system           SystemInventory? @relation(fields: [systemId], references: [id])
+  
+  initiatorId      String
+  initiator        User             @relation("IncidentInitiator", fields: [initiatorId], references: [id])
+  
+  auditLogs        AuditLog[]
+  capa             Capa?
+  
+  slaDeadline      DateTime?
+  resolvedAt       DateTime?
+  
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model SystemInventory {
+  id                 String     @id @default(uuid())
+  name               String
+  version            String
+  validationState    String     @default("VALIDATED") // VALIDATED, PENDING, DECOMMISSIONED
+  isGxPRelevant       Boolean    @default(true)
+  
+  itOwnerId           String
+  itOwner             User       @relation("ITSystemOwner", fields: [itOwnerId], references: [id])
+  
+  businessOwnerId     String?
+  businessOwner       User?      @relation("BusinessProcessOwner", fields: [businessOwnerId], references: [id])
+  
+  appType             String?
+  oem                 String?
+  supportPartner      String?
+  location            String?
+  
+  certificateFileName String?
+  certificateData     String?    // Base64 document encoding
+  
+  incidents          Incident[]
+  changeRequests     ChangeRequest[]
+  serviceRequests    ServiceRequest[] @relation("SystemServiceRequests")
+  knowledgeArticles  KnowledgeArticle[]
+  controlledDocs     ControlledDocument[]
+  
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+}
+
+model Capa {
+  id                 String     @id @default(uuid())
+  incidentId         String     @unique
+  incident           Incident   @relation(fields: [incidentId], references: [id])
+  
+  rootCause          String?
+  actionPlan         String?
+  isVerified         Boolean    @default(false)
+  verificationNotes  String?
+
+  status             String     @default("OPEN")
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+}
+
+model ChangeRequest {
+  id                 String     @id @default(uuid())
+  title              String
+  description        String
+  
+  systemId           String?
+  system             SystemInventory? @relation(fields: [systemId], references: [id])
+
+  isNewRequirement   Boolean    @default(false)
+  isGxP              Boolean    @default(true)
+  multiSite          Boolean    @default(false)
+  
+  impactLevel        String?    
+  requiresDowntime   Boolean    @default(false)
+  impactNotes        String?
+  
+  status             String     @default("DRAFT") 
+  slaDeadline        DateTime?
+  resolvedAt         DateTime?
+  
+  authorId           String?
+  author             User?      @relation("ChangeAuthor", fields: [authorId], references: [id])
+  qaApproverId       String?
+  qaApprover         User?      @relation("QAApprover", fields: [qaApproverId], references: [id])
+  
+  auditLogs          AuditLog[]
+
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+}
+
+model AuditLog {
+  id                 String     @id @default(uuid())
+  userId             String
+  user               User       @relation("UserAuditLogs", fields: [userId], references: [id])
+  
+  action             String     // CREATE, UPDATE, DELETE
+  entityType         String     // INCIDENT, CHANGEREQUEST, USER, SYSTEM
+  entityId           String
+  
+  // Since SQLite in Prisma doesn't natively support JSON types, we store as strings!
+  oldData            String?    
+  newData            String?    
+  
+  signatureMeaning   String     // e.g. "Authored", "Approved for Implementation"
+  timestamp          DateTime   @default(now())
+  
+  // Direct relations for easier nested querying, though entityId is technically enough.
+  incident           Incident?  @relation(fields: [incidentId], references: [id])
+  incidentId         String?
+  changeRequest      ChangeRequest? @relation(fields: [changeRequestId], references: [id])
+  changeRequestId    String?
+  serviceRequest     ServiceRequest? @relation(fields: [serviceRequestId], references: [id])
+  serviceRequestId   String?
+}
+
+model ServiceRequest {
+  id                 String     @id @default(uuid())
+  title              String
+  description        String
+  category           String     @default("HARDWARE") // HARDWARE, SOFTWARE_LICENSE, ACCESS, GENERAL
+  status             String     @default("OPEN")     // OPEN, PENDING_APPROVAL, FULFILLED, REJECTED
+  isGxP              Boolean    @default(false)
+  
+  systemId           String?
+  system             SystemInventory? @relation("SystemServiceRequests", fields: [systemId], references: [id])
+  
+  requesterId        String
+  requester          User       @relation("UserRequests", fields: [requesterId], references: [id])
+  
+  auditLogs          AuditLog[]
+  
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+}
+
+model KnowledgeArticle {
+  id                 String     @id @default(uuid())
+  title              String
+  symptoms           String
+  rootCause          String?
+  workaround         String
+  
+  isVerified         Boolean    @default(false)
+  
+  systemId           String?
+  system             SystemInventory? @relation(fields: [systemId], references: [id])
+  
+  authorId           String
+  author             User       @relation("ArticleAuthor", fields: [authorId], references: [id])
+  
+  verifiedById       String?
+  verifiedBy         User?      @relation("ArticleVerifier", fields: [verifiedById], references: [id])
+  
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+}
+
+model ControlledDocument {
+  id                 String     @id @default(uuid())
+  documentID         String     @unique // e.g. CSV-SAP-001
+  title              String
+  type               String     // URS, IQ_OQ_PQ, TRACE_MATRIX, SOP
+  status             String     @default("DRAFT") // DRAFT, EFFECTIVE, RETIRED
+  
+  documentFileName   String
+  documentData       String     // Base64 Encoded Binary Data for strict internal SQLite hosting
+  
+  version            String     @default("1.0")
+  
+  systemId           String?
+  system             SystemInventory? @relation(fields: [systemId], references: [id])
+  
+  authorId           String
+  author             User       @relation("DocAuthor", fields: [authorId], references: [id])
+  
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+}

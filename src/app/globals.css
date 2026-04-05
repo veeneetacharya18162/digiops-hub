@@ -24,3 +24,9 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Enforce rigid UX visibility across all inputs overriding native browser heuristics */
+input, textarea, select {
+  caret-color: #0f172a !important; /* Forces a deep slate/black cursor always */
+  color: #0f172a !important;
+}
